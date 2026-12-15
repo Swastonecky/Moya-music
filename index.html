@@ -44,7 +44,7 @@ nav button{background:none;color:var(--muted);font-size:11px;display:grid;gap:4p
 </section>
 <section id="tracks" class="view">
 <div class="greeting">ТВОЯ КОЛЛЕКЦИЯ</div><div class="headline">Мои треки</div>
-<div class="actions"><label class="primary" for="audioFiles">＋ Добавить аудио</label><input class="file-input" id="audioFiles" type="file" accept="audio/*" multiple><button class="secondary" id="sortBtn">По названию</button></div>
+<div class="actions"><button class="primary" id="addAudioBtn" type="button">＋ Выбрать аудиофайлы</button><input id="audioFiles" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.caf,.flac,.ogg" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><button class="secondary" id="sortBtn" type="button">По названию</button></div><div class="subtle" id="importStatus" role="status">Нажми «Выбрать аудиофайлы», затем выбери «Обзор» и папку «На моём iPhone» или iCloud Drive.</div>
 <div class="subtle">Добавляй аудиофайлы, которыми владеешь или которые имеешь право хранить.</div><div id="tracksList"></div>
 </section>
 <section id="playlists" class="view">
