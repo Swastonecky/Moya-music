@@ -20,7 +20,34 @@ function render(){queueMicrotask(mark);
  $('historyList').innerHTML=history.length?history.slice().reverse().map(id=>{const i=tracks.findIndex(t=>t.id===id);return i>=0?row(tracks[i],i):''}).join(''):'<div class="empty"><b>История пока пуста</b>Начни слушать музыку — последние треки появятся здесь.</div>';
 }
 const PLAY='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>', PAUSE='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
-function mark(){const a=$('audio');document.querySelectorAll('.track').forEach(r=>{const on=r.dataset.id===currentId,b=r.querySelector('.play-small');r.classList.toggle('playing',on);b.innerHTML=on&&!a.paused?PAUSE:PLAY;b.setAttribute('aria-label',on&&!a.paused?'Пауза':'Воспроизвести')})}
+const covers=new Map(), bytes=async(b,from,to)=>new Uint8Array(await b.slice(from,to).arrayBuffer());
+const be=(d,i,n=4)=>{let v=0;for(let k=0;k<n;k++)v=v*256+d[i+k];return v}, safe=(d,i)=>d[i]*2097152+d[i+1]*16384+d[i+2]*128+d[i+3], str=(d,i,n)=>String.fromCharCode(...d.subarray(i,i+n));
+const unsync=d=>d.filter((x,i)=>!(x===0&&d[i-1]===255));
+const image=d=>d.length>8?new Blob([d],{type:d[0]===137?'image/png':'image/jpeg'}):null;
+async function id3(b,h){const v=h[3];let d=await bytes(b,10,10+safe(h,6));if(v<4&&h[5]&128)d=unsync(d);
+ let i=h[5]&64?(v===4?safe(d,0):be(d,0)+4):0;const head=v===2?6:10;
+ while(i+head<d.length){const id=str(d,i,v===2?3:4),n=v===2?be(d,i+3,3):v===4?safe(d,i+4):be(d,i+4);if(!n)break;
+  if(id==='APIC'||id==='PIC'){let f=d.subarray(i+head,i+head+n);if(v===4){if(d[i+9]&1)f=f.subarray(4);if(d[i+9]&2||h[5]&128)f=unsync(f)}
+   const enc=f[0];let p=1;if(v===2)p=4;else{while(p<f.length&&f[p])p++;p++}p++;
+   if(enc===1||enc===2){while(p+1<f.length&&(f[p]||f[p+1]))p+=2;p+=2}else{while(p<f.length&&f[p])p++;p++}
+   return image(f.subarray(p))}
+  i+=head+n}
+ return null}
+async function mp4(b,from,to,path){for(let i=from;i+8<=to;){const h=await bytes(b,i,i+16);let n=be(h,0),s=8;if(n===1){n=be(h,8,8);s=16}if(n===0)n=to-i;if(n<s)break;
+  if(str(h,4,4)===path[0]){if(path[0]==='data')return image(await bytes(b,i+s+8,i+n));return mp4(b,i+s+(path[0]==='meta'?4:0),i+n,path.slice(1))}
+  i+=n}
+ return null}
+function cover(t){if(!covers.has(t.id))covers.set(t.id,(async()=>{try{const h=await bytes(t.blob,0,12);let img=null;
+  if(str(h,0,3)==='ID3')img=await id3(t.blob,h);else if(str(h,4,4)==='ftyp')img=await mp4(t.blob,0,t.blob.size,['moov','udta','meta','ilst','covr','data']);
+  return img&&URL.createObjectURL(img)}catch(e){return null}})());return covers.get(t.id)}
+function paint(el,url){el.innerHTML=url?'<img alt="" src="'+url+'">':'♫';const img=el.firstElementChild;if(img)img.onerror=()=>el.textContent='♫'}
+function showCovers(){document.querySelectorAll('.track').forEach(async r=>{const t=tracks.find(x=>x.id===r.dataset.id);if(t){const u=await cover(t);if(u)paint(r.querySelector('.cover'),u)}})}
+async function nowCover(t){const u=await cover(t);if(t.id!==currentId)return;paint($('bigCover'),u);paint(document.querySelector('.player .cover'),u);
+ if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist||'Неизвестный исполнитель',artwork:[{src:u||new URL('icon-512.png',location.href).href}]})}
+function mediaButtons(){if(!('mediaSession'in navigator))return;const a=$('audio');
+ const set=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}};
+ set('play',()=>a.play());set('pause',()=>a.pause());set('previoustrack',prevTrack);set('nexttrack',nextTrack);set('seekto',e=>{a.currentTime=e.seekTime});set('seekbackward',null);set('seekforward',null)}
+function mark(){showCovers();const a=$('audio');document.querySelectorAll('.track').forEach(r=>{const on=r.dataset.id===currentId,b=r.querySelector('.play-small');r.classList.toggle('playing',on);b.innerHTML=on&&!a.paused?PAUSE:PLAY;b.setAttribute('aria-label',on&&!a.paused?'Пауза':'Воспроизвести')})}
 function row(t,i,edit,drag){return `<div class="track" data-play="${i}" data-id="${esc(t.id)}">${drag?'<button class="handle" aria-label="Перетащить"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 7h14M5 12h14M5 17h14"/></svg></button>':''}<div class="cover">♫</div><div class="track-info"><b>${esc(t.title)}</b><small>${esc(t.artist||'Неизвестный исполнитель')} · ${size(t.blob.size)}</small></div><button class="play-small" aria-label="Воспроизвести">${PLAY}</button>${edit?'<button class="del" data-del="'+esc(t.id)+'" aria-label="Удалить"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>':''}</div>`}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const pos=t=>t.order??t.added??0;
@@ -34,7 +61,7 @@ function nextTrack(){const n=nextIndex();if(n>=0)play(n);else $('audio').pause()
 function prevTrack(){const a=$('audio');if(a.currentTime>3){a.currentTime=0;return}const n=prevIndex();if(n>=0)play(n)}
 function toggleShuffle(){shuffleOn=!shuffleOn;updateModes()}
 function cycleRepeat(){repeatMode=(repeatMode+1)%3;updateModes()}
-async function play(i){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];currentId=t.id;const a=$('audio');if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(t.blob);$('npTitle').textContent=t.title;$('npArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniTitle').textContent=t.title;$('miniArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniPlayer').classList.add('show');history.push(t.id);history=history.slice(-100);try{await a.play()}catch(e){setIcon()}}
+async function play(i){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];currentId=t.id;const a=$('audio');if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(t.blob);$('npTitle').textContent=t.title;$('npArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniTitle').textContent=t.title;$('miniArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniPlayer').classList.add('show');history.push(t.id);history=history.slice(-100);nowCover(t);try{await a.play()}catch(e){setIcon()}}
 $('addAudioBtn').addEventListener('click',()=>{$('audioFiles').click()});
 $('audioFiles').addEventListener('change',async e=>{
  const selected=Array.from(e.target.files||[]);
@@ -56,7 +83,7 @@ $('audioFiles').addEventListener('change',async e=>{
  status.textContent=added?'Готово: добавлено файлов — '+added+(skipped?', пропущено неподдерживаемых — '+skipped:'')+'.':'Не удалось добавить файлы. Проверь формат и свободное место.';
 });
 function setIcon(){const a=$('audio');$('playBtn').innerHTML=$('miniPlay').innerHTML=a.paused?PLAY:PAUSE;mark()}
-$('audio').onplay=$('audio').onpause=setIcon;
+$('audio').onplay=$('audio').onpause=setIcon;$('audio').onplaying=mediaButtons;
 async function removeTrack(id){const t=tracks.find(x=>x.id===id);if(!t||!confirm('Удалить «'+t.title+'» из библиотеки?'))return;await deleteTrack(id);history=history.filter(x=>x!==id);
  if(id===currentId){const a=$('audio');a.pause();URL.revokeObjectURL(a.src);a.removeAttribute('src');a.load();currentId=null;$('miniPlayer').classList.remove('show')}
  await refresh()}
