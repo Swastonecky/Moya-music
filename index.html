@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090d">
+<meta name="description" content="Личная музыкальная библиотека">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Моя музыка</title>
+<style>
+:root{color-scheme:dark;--bg:#09090d;--panel:#14141c;--panel2:#1b1b25;--muted:#9292a3;--text:#f7f7fb;--purple:#9b70ff;--purple2:#7044db;--line:#282834}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29203e 0%,var(--bg) 42%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;cursor:pointer}header{padding:calc(18px + env(safe-area-inset-top)) 20px 14px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:23px;font-weight:800;letter-spacing:-.7px}.brand span{color:var(--purple)}.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#a77cff,#5130a2);display:grid;place-items:center;font-weight:800}
+main{padding:8px 18px 20px;max-width:760px;margin:auto}.greeting{font-size:13px;color:var(--muted);margin:8px 2px}.headline{font-size:30px;font-weight:800;letter-spacing:-1px;margin:2px 2px 18px}
+.search{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);padding:13px 15px;border-radius:15px;color:var(--muted);margin-bottom:20px}.search input{background:none;border:0;outline:0;color:var(--text);width:100%;font-size:15px}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:25px}.quick button{background:linear-gradient(135deg,#242033,#17151f);border:1px solid #342b49;border-radius:17px;padding:17px;text-align:left;min-height:105px}.quick .ico{font-size:22px;margin-bottom:12px}.quick strong{display:block;font-size:15px}.quick small{color:var(--muted);display:block;margin-top:4px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}.section-head h2{font-size:19px;margin:0;letter-spacing:-.3px}.subtle{font-size:12px;color:var(--muted)}
+.track{display:flex;align-items:center;gap:12px;padding:9px 3px;border-bottom:1px solid #22222b}.cover{width:51px;height:51px;flex:none;border-radius:11px;background:linear-gradient(135deg,#33264e,#16121e);display:grid;place-items:center;font-size:20px;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}.track-info{min-width:0;flex:1}.track-info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.track-info small{color:var(--muted);display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.play-small{background:var(--panel2);width:38px;height:38px;border-radius:50%;font-size:15px}
+.empty{padding:25px 18px;text-align:center;border:1px dashed #383344;border-radius:17px;color:var(--muted);line-height:1.55}.empty b{display:block;color:var(--text);margin-bottom:6px}
+nav{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(12,12,17,.94);backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;justify-content:space-around}
+nav button{background:none;color:var(--muted);font-size:11px;display:grid;gap:4px;justify-items:center;min-width:65px}nav button span{font-size:20px}nav button.active{color:#c6aaff}
+.player{position:fixed;z-index:4;bottom:calc(69px + env(safe-area-inset-bottom));left:10px;right:10px;background:#24202f;border:1px solid #514064;border-radius:18px;padding:10px 12px;display:none;flex-direction:column;gap:8px;box-shadow:0 10px 30px #0008}.player.show{display:flex}.mini-top{display:flex;align-items:center;gap:10px;width:100%}.player .cover{width:42px;height:42px}.player .track-info{flex:1}.player button{background:none;font-size:18px}.mini-controls{display:flex;align-items:center;justify-content:space-around;border-top:1px solid #ffffff12;padding-top:5px}.mini-controls button{width:34px;height:32px;color:#b8b2c7}.mini-controls button.active,.controls button.active{color:#c39bff}.mini-controls .mini-main{font-size:21px;color:#fff}.mini-controls .mini-expand{font-size:16px}
+.view{display:none}.view.active{display:block}.primary{background:linear-gradient(135deg,var(--purple),var(--purple2));padding:12px 16px;border-radius:13px;font-weight:700}.secondary{background:var(--panel2);padding:11px 14px;border:1px solid var(--line);border-radius:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}.meter{height:8px;background:#292832;border-radius:9px;overflow:hidden;margin:12px 0}.meter div{height:100%;width:0;background:linear-gradient(90deg,#9b70ff,#c39bff)}.setting-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.setting-card p{color:var(--muted);font-size:13px;line-height:1.5}.file-input{display:none}
+#nowPlaying{padding-top:12px;text-align:center}.big-cover{width:min(72vw,330px);aspect-ratio:1;margin:24px auto 28px;border-radius:25px;background:linear-gradient(145deg,#4a3471,#15121e);display:grid;place-items:center;font-size:80px;box-shadow:0 20px 55px #0008}.big-cover img{width:100%;height:100%;object-fit:cover;border-radius:25px}.np-title{font-size:23px;font-weight:800}.np-artist{color:var(--muted);margin-top:7px}.progress{width:100%;accent-color:var(--purple);margin:20px 0 4px}.controls{display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,32px);margin:24px 8px 18px}.controls button{background:none;font-size:24px;color:#aaa5b7;min-width:34px}.controls button.active{color:#c5a5ff}.controls .mainplay{background:var(--purple);color:white;width:66px;height:66px;border-radius:50%;font-size:27px;min-width:66px;box-shadow:0 8px 25px #7044db55}.np-actions{display:flex;justify-content:center;gap:12px;margin:18px 0 8px}.np-actions button{background:#24202f;border:1px solid #3a304b;border-radius:13px;padding:10px 14px;color:#d9d2e7;font-size:13px}.np-actions button.active{color:#d0b6ff;border-color:#8056d0;background:#302344}.np-head{display:flex;justify-content:space-between;align-items:center;color:#aaa4b8;font-size:13px}.np-head button{background:none;color:#aaa4b8;font-size:20px}
+@media(min-width:650px){main{padding-left:28px;padding-right:28px}.quick{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">МОЯ <span>МУЗЫКА</span></div><div class="avatar">М</div></header>
+<main>
+<section id="home" class="view active">
+<div class="greeting">ТВОЯ ЛИЧНАЯ БИБЛИОТЕКА</div><div class="headline">Слушай своё.</div>
+<div class="search">⌕ <input id="searchInput" placeholder="Поиск треков и исполнителей"></div>
+<div class="quick">
+<button data-go="tracks"><div class="ico">♫</div><strong>Мои треки</strong><small id="trackCount">0 композиций</small></button>
+<button data-go="playlists"><div class="ico">▤</div><strong>Плейлисты</strong><small>Твои подборки</small></button>
+<button data-go="saved"><div class="ico">⇩</div><strong>Сохранённые</strong><small>Доступны офлайн</small></button>
+<button data-go="history"><div class="ico">◷</div><strong>История</strong><small>Недавно слушал</small></button>
+</div>
+<div class="section-head"><h2>Недавно добавленные</h2><span class="subtle" id="storageShort">0 ГБ / 8 ГБ</span></div>
+<div id="recentList"></div>
+</section>
+<section id="tracks" class="view">
+<div class="greeting">ТВОЯ КОЛЛЕКЦИЯ</div><div class="headline">Мои треки</div>
+<div class="actions"><button class="primary" id="addAudioBtn" type="button">＋ Выбрать аудиофайлы</button><input id="audioFiles" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.caf,.flac,.ogg" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><button class="secondary" id="sortBtn" type="button">По названию</button></div><div class="subtle" id="importStatus" role="status">Нажми «Выбрать аудиофайлы», затем выбери «Обзор» и папку «На моём iPhone» или iCloud Drive.</div>
+<div class="subtle">Добавляй аудиофайлы, которыми владеешь или которые имеешь право хранить.</div><div id="tracksList"></div>
+</section>
+<section id="playlists" class="view">
+<div class="greeting">ТВОИ ПОДБОРКИ</div><div class="headline">Плейлисты</div>
+<div class="empty"><b>Плейлисты появятся здесь</b>Подключение VK пока не настроено. Ты можешь добавлять свои аудиофайлы в библиотеку.</div>
+</section>
+<section id="saved" class="view">
+<div class="greeting">ЛОКАЛЬНАЯ БИБЛИОТЕКА</div><div class="headline">Сохранённые</div>
+<div class="setting-card"><b>Офлайн-хранилище</b><div class="meter"><div id="storageBar"></div></div><div class="subtle" id="storageText">0 МБ из 8 ГБ</div><p>Локально хранятся добавленные тобой аудиофайлы. Фактический лимит также зависит от свободной памяти и ограничений iOS.</p></div>
+<div id="savedList"></div>
+</section>
+<section id="history" class="view">
+<div class="greeting">ТВОЯ АКТИВНОСТЬ</div><div class="headline">История</div><div id="historyList"></div>
+</section>
+<section id="settings" class="view">
+<div class="greeting">НАСТРОЙКИ</div><div class="headline">Параметры</div>
+<div class="setting-card"><b>Хранилище музыки</b><p>Максимальный целевой объём локальной музыкальной библиотеки.</p><strong>8 ГБ</strong></div>
+<div class="setting-card"><b>Интеграция VK</b><p>В этой сборке подключение VK не активировано. Для него требуется отдельная проверка доступных официальных методов авторизации и доступа к библиотеке. Не вводи пароль VK в сторонние формы.</p></div>
+<div class="setting-card"><b>Резервная копия</b><p>Для сохранности исходных файлов храни копии в приложении «Файлы» или другом надёжном месте. Удаление PWA или очистка данных сайта может удалить локальную библиотеку.</p></div>
+<button class="secondary" id="exportBtn">Экспорт списка библиотеки</button>
+</section>
+<section id="nowPlaying" class="view">
+<div class="np-head"><span class="greeting">СЕЙЧАС ИГРАЕТ</span><button id="backBtn" aria-label="Свернуть плеер">⌄</button></div>
+<div class="big-cover" id="bigCover">♫</div><div class="np-title" id="npTitle">Выбери трек</div><div class="np-artist" id="npArtist">Твоя музыкальная библиотека</div>
+<div class="np-actions"><button id="npShuffleBtn" aria-label="Перемешать">⇄ Перемешать</button><button id="npRepeatBtn" aria-label="Режим повтора">↻ Повтор: выкл.</button></div>
+<audio id="audio" preload="metadata"></audio><input class="progress" id="seek" type="range" min="0" max="100" value="0"><div class="subtle" id="timeLabel">0:00 / 0:00</div>
+<div class="controls"><button id="prevBtn" aria-label="Предыдущий трек">⏮</button><button class="mainplay" id="playBtn" aria-label="Воспроизвести">▶</button><button id="nextBtn" aria-label="Следующий трек">⏭</button></div>
+<button class="secondary" id="backBtn2">← К библиотеке</button>
+</section>
+</main>
+<div class="player" id="miniPlayer"><div class="mini-top"><div class="cover">♫</div><div class="track-info"><b id="miniTitle">Не воспроизводится</b><small id="miniArtist">—</small></div><button id="openPlayer" class="mini-expand" aria-label="Открыть плеер">⌃</button></div><div class="mini-controls"><button id="miniShuffle" aria-label="Перемешать">⇄</button><button id="miniPrev" aria-label="Предыдущий трек">⏮</button><button id="miniPlay" class="mini-main" aria-label="Пауза или воспроизведение">▶</button><button id="miniNext" aria-label="Следующий трек">⏭</button><button id="miniRepeat" aria-label="Повтор">↻</button></div></div>
+<nav>
+<button class="active" data-go="home"><span>⌂</span>Главная</button><button data-go="tracks"><span>♫</span>Треки</button><button data-go="saved"><span>⇩</span>Офлайн</button><button data-go="settings"><span>⚙</span>Настройки</button>
+</nav>
+<script src="app.js"></script>
+</body></html>
