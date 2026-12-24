@@ -8,7 +8,7 @@ function deleteTrack(id){return new Promise((res,rej)=>{const tx=db.transaction(
 function fmt(n){if(!Number.isFinite(n))return'0:00';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
 function used(){return tracks.reduce((s,t)=>s+(t.blob?.size||0),0)}
 function size(n){return n>1024**3?(n/1024**3).toFixed(2)+' ГБ':(n/1024**2).toFixed(1)+' МБ'}
-function render(){queueMicrotask(mark);
+function render(){queueMicrotask(mark);window.renderPlaylists?.();
  $('trackCount').textContent=tracks.length+' композиций';
  $('storageShort').textContent=size(used())+' / 8 ГБ';
  $('storageText').textContent=size(used())+' из 8 ГБ';
@@ -48,7 +48,7 @@ function mediaButtons(){if(!('mediaSession'in navigator))return;const a=$('audio
  const set=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}};
  set('play',()=>a.play());set('pause',()=>a.pause());set('previoustrack',prevTrack);set('nexttrack',nextTrack);set('seekto',e=>{a.currentTime=e.seekTime});set('seekbackward',null);set('seekforward',null)}
 function mark(){showCovers();const a=$('audio');document.querySelectorAll('.track').forEach(r=>{const on=r.dataset.id===currentId,b=r.querySelector('.play-small');r.classList.toggle('playing',on);b.innerHTML=on&&!a.paused?PAUSE:PLAY;b.setAttribute('aria-label',on&&!a.paused?'Пауза':'Воспроизвести')})}
-function row(t,i,edit,drag){return `<div class="track" data-play="${i}" data-id="${esc(t.id)}">${drag?'<button class="handle" aria-label="Перетащить"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 7h14M5 12h14M5 17h14"/></svg></button>':''}<div class="cover">♫</div><div class="track-info"><b>${esc(t.title)}</b><small>${esc(t.artist||'Неизвестный исполнитель')} · ${t.blob?size(t.blob.size):'по ссылке, нужен интернет'}</small></div><button class="play-small" aria-label="Воспроизвести">${PLAY}</button>${edit?'<button class="del" data-del="'+esc(t.id)+'" aria-label="Удалить"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>':''}</div>`}
+function row(t,i,edit,drag){return `<div class="track" data-play="${i}" data-id="${esc(t.id)}">${drag?'<button class="handle" aria-label="Перетащить"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M5 7h14M5 12h14M5 17h14"/></svg></button>':''}<div class="cover">♫</div><div class="track-info"><b>${esc(t.title)}</b><small>${esc(t.artist||'Неизвестный исполнитель')} · ${size(t.blob.size)}</small></div><button class="play-small" aria-label="Воспроизвести">${PLAY}</button>${edit?'<button class="del" data-del="'+esc(t.id)+'" aria-label="Удалить"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>':''}</div>`}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const pos=t=>t.order??t.added??0;
 function arrange(){tracks.sort(byName?(a,b)=>a.title.localeCompare(b.title,'ru'):(a,b)=>pos(a)-pos(b));current=tracks.findIndex(t=>t.id===currentId)}
@@ -61,7 +61,7 @@ function nextTrack(){const n=nextIndex();if(n>=0)play(n);else $('audio').pause()
 function prevTrack(){const a=$('audio');if(a.currentTime>3){a.currentTime=0;return}const n=prevIndex();if(n>=0)play(n)}
 function toggleShuffle(){shuffleOn=!shuffleOn;updateModes()}
 function cycleRepeat(){repeatMode=(repeatMode+1)%3;updateModes()}
-async function play(i){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];currentId=t.id;const a=$('audio');if(a.src.startsWith('blob:'))URL.revokeObjectURL(a.src);a.src=t.blob?URL.createObjectURL(t.blob):t.url;$('npTitle').textContent=t.title;$('npArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniTitle').textContent=t.title;$('miniArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniPlayer').classList.add('show');history.push(t.id);history=history.slice(-100);nowCover(t);try{await a.play()}catch(e){setIcon()}}
+async function play(i){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];currentId=t.id;const a=$('audio');if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(t.blob);$('npTitle').textContent=t.title;$('npArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniTitle').textContent=t.title;$('miniArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniPlayer').classList.add('show');history.push(t.id);history=history.slice(-100);nowCover(t);try{await a.play()}catch(e){setIcon()}}
 $('addAudioBtn').addEventListener('click',()=>{$('audioFiles').click()});
 $('audioFiles').addEventListener('change',async e=>{
  const selected=Array.from(e.target.files||[]);
@@ -75,7 +75,7 @@ $('audioFiles').addEventListener('change',async e=>{
   if(used()+f.size>LIMIT){alert('Достигнут лимит 8 ГБ. Освободи место перед добавлением новых файлов.');break}
   const name=f.name.replace(/\.[^.]+$/,'');
   const t={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random()),title:name,artist:'',blob:f,added:Date.now(),order:tracks.reduce((m,x)=>Math.max(m,pos(x)),Date.now())+1};
-  try{await saveTrack(t);tracks.push(t);added++;status.textContent='Добавлено: '+added+' из '+selected.length+'…'}
+  try{await saveTrack(t);tracks.push(t);window.onImported?.(t.id);added++;status.textContent='Добавлено: '+added+' из '+selected.length+'…'}
   catch(err){console.error(err);alert('Не удалось сохранить «'+f.name+'». Возможно, недостаточно свободного места в хранилище Safari.');break}
  }
  e.target.value='';
@@ -91,7 +91,7 @@ document.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('.handle');if(!h)return;e.preventDefault();const el=h.closest('.track'),box=el.parentNode;el.classList.add('dragging');
  const move=ev=>{const y=ev.clientY;if(y<80)scrollBy(0,-12);else if(y>innerHeight-180)scrollBy(0,12);const next=[...box.children].find(x=>{if(x===el)return false;const r=x.getBoundingClientRect();return y<r.top+r.height/2});if(next!==el.nextElementSibling)box.insertBefore(el,next||null)};
  const end=async()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
-  const ids=[...box.children].map(x=>x.dataset.id);tracks.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));tracks.forEach((t,i)=>t.order=i);arrange();render();
+  const ids=[...box.children].map(x=>x.dataset.id);if(box.id==='plTracks')return window.savePlOrder(ids);tracks.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));tracks.forEach((t,i)=>t.order=i);arrange();render();
   try{for(const t of tracks)await saveTrack(t)}catch(err){alert('Не удалось сохранить порядок треков.')}};
  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end)});
 $('playBtn').onclick=$('miniPlay').onclick=async()=>{const a=$('audio');if(!a.src)return;if(a.paused)await a.play();else a.pause()};
@@ -103,40 +103,5 @@ $('seek').oninput=e=>{const a=$('audio');if(a.duration)a.currentTime=a.duration*
 $('audio').onended=()=>{if(repeatMode===2){$('audio').currentTime=0;$('audio').play()}else nextTrack()};
 $('searchInput').oninput=e=>{queueMicrotask(mark);const q=e.target.value.toLowerCase();$('recentList').innerHTML=tracks.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(q)).map(t=>row(t,tracks.indexOf(t))).join('')||'<div class="empty">Ничего не найдено</div>'};
 $('sortBtn').onclick=()=>{byName=!byName;$('sortBtn').textContent=byName?'Мой порядок':'По названию';arrange();render()};
-$('exportBtn').onclick=()=>{const data=tracks.map(({id,title,artist,added,blob,url})=>({id,title,artist,added,url,bytes:blob?.size||0}));const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='моя-музыкальная-библиотека.json';a.click();URL.revokeObjectURL(u)};
-// Добавление по ссылке
-const AUDIO_RE=/\.(mp3|m4a|aac|wav|aiff?|caf|flac|ogg)$/i;
-const isAudio=u=>AUDIO_RE.test(new URL(u).pathname);
-function nameFrom(u){const p=new URL(u).pathname.split('/').pop()||'Песня';try{return decodeURIComponent(p).replace(AUDIO_RE,'')}catch(e){return p.replace(AUDIO_RE,'')}}
-const canPlay=u=>new Promise(res=>{const a=new Audio();const done=v=>{clearTimeout(timer);a.removeAttribute('src');a.load();res(v)};const timer=setTimeout(()=>done(false),10000);a.preload='metadata';a.onloadedmetadata=()=>done(true);a.onerror=()=>done(false);a.src=u});
-const say=s=>$('linkStatus').textContent=s;
-async function store(url,title,blob){
- if(blob&&used()+blob.size>LIMIT){say('Достигнут лимит 8 ГБ.');return}
- const t={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random()),title,artist:'',url,added:Date.now(),order:tracks.reduce((m,x)=>Math.max(m,pos(x)),Date.now())+1};
- if(blob)t.blob=blob;
- try{await saveTrack(t)}catch(e){say('Не удалось сохранить: проверь свободное место.');return}
- await refresh();say(blob?'«'+title+'» сохранена, играет без интернета.':'«'+title+'» добавлена ссылкой, для неё нужен интернет.')}
-async function addSong(url,title){
- if(tracks.some(t=>t.url===url)){say('Эта песня уже есть в библиотеке.');return}
- say('Загрузка…');
- try{const r=await fetch(url);const type=r.headers.get('content-type')||'';
-  if(!r.ok||!(type.startsWith('audio/')||(isAudio(url)&&!type.includes('text/html'))))throw new Error('not audio');
-  await store(url,title,await r.blob())}
- catch(e){if(await canPlay(url))await store(url,title);else say('Не удалось открыть эту песню. Возможно, сайт запрещает доступ.')}}
-function showFound(list){const box=$('linkResults');box.innerHTML='';$('foundSearch').value='';$('foundSearchBox').style.display=list.length?'flex':'none';$('foundSearchBox').hidden=!list.length;
- for(const [url,title] of list){const b=document.createElement('button');b.type='button';b.className='secondary';b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0';b.textContent='＋ '+title;b.onclick=async()=>{b.disabled=true;await addSong(url,title);b.disabled=false};box.appendChild(b)}}
-async function findSongs(){
- let url;try{url=new URL($('linkInput').value.trim())}catch(e){say('Вставь полную ссылку, начиная с https://');return}
- if(url.protocol!=='https:'){say('Нужна ссылка, начинающаяся с https://');return}
- showFound([]);
- if(isAudio(url.href))return addSong(url.href,nameFrom(url.href));
- say('Ищу песни на странице…');
- try{const r=await fetch(url.href);if(!r.ok)throw new Error(r.status);
-  if((r.headers.get('content-type')||'').startsWith('audio/'))return addSong(url.href,nameFrom(url.href));
-  const doc=new DOMParser().parseFromString(await r.text(),'text/html'),found=new Map();
-  doc.querySelectorAll('a[href],audio[src],source[src]').forEach(el=>{try{const u=new URL(el.getAttribute('href')||el.getAttribute('src'),r.url);if(u.protocol==='https:'&&isAudio(u.href))found.set(u.href,nameFrom(u.href))}catch(e){}});
-  showFound([...found]);say(found.size?'Найдено песен: '+found.size+'. Нажми, чтобы добавить.':'На странице нет прямых ссылок на аудиофайлы.')}
- catch(e){say('Сайт не даёт приложению прочитать страницу. Вставь прямую ссылку на файл или скачай песню и добавь её как файл.')}}
-$('foundSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase();for(const b of $('linkResults').children)b.style.display=b.textContent.toLowerCase().includes(q)?'block':'none'};
-$('linkBtn').onclick=findSongs;$('linkInput').onkeydown=e=>{if(e.key==='Enter')findSongs()};
+$('exportBtn').onclick=()=>{const data=tracks.map(({id,title,artist,added,blob})=>({id,title,artist,added,bytes:blob.size}));const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='моя-музыкальная-библиотека.json';a.click();URL.revokeObjectURL(u)};
 (async()=>{await openDB();await refresh();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})})();
