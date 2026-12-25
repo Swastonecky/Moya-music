@@ -41,10 +41,13 @@ nav button{font-family:"Chalkboard SE","Comic Sans MS",cursive;font-weight:700}n
 .pick{display:block;padding:8px 0}
 #miniSeek{display:block;width:100%;margin:6px 0;accent-color:#9b70ff}
 body:has(.player.show){padding-bottom:calc(240px + env(safe-area-inset-bottom))}
-.track{transition:box-shadow .9s ease,background-color .9s ease}.track .cover,.player .cover,#bigCover{transition:box-shadow .9s ease}
-body.sounding .track.playing{box-shadow:inset 0 0 0 1px #d2bbff,0 0 30px 4px #9b70ffcc}
-body.sounding .track.playing .cover,body.sounding .player .cover,body.sounding #bigCover{box-shadow:0 0 0 2px #c6aaff,0 0 22px 7px #9b70ffcc}
-body.sounding #bigCover{box-shadow:0 0 0 2px #c6aaff,0 0 45px 14px #9b70ff99}
+@property --on{syntax:"<number>";inherits:true;initial-value:0}@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+body{transition:--on .9s ease}body.sounding{--on:1}@keyframes wave{to{--ang:360deg}}
+.track,#miniGlow{position:relative}#miniGlow{border-radius:18px;padding:6px 8px;margin:-4px -6px}
+.track.playing::after,#miniGlow::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;background:repeating-conic-gradient(from var(--ang),#9b70ff22 0deg,#e6d8ff 30deg,#9b70ff22 60deg,#b060ff 90deg,#9b70ff22 120deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:calc(var(--on)*(.35 + .65*var(--lv,.4)));animation:wave 2.5s linear infinite}
+.track.playing{box-shadow:inset 0 0 0 1px #b794ff,0 0 16px #9b70ff66,0 0 calc(var(--on)*(10px + 40px*var(--lv,.4))) calc(var(--on)*8px*var(--lv,.4)) rgb(155 112 255/calc(var(--on)*var(--lv,.4)))}
+.track.playing .cover,.player .cover,#bigCover{box-shadow:0 0 calc(var(--on)*(6px + 30px*var(--lv,.4))) calc(var(--on)*10px*var(--lv,.4)) rgb(170 130 255/calc(var(--on)*(.3 + .7*var(--lv,.4))))}
+#miniGlow{box-shadow:0 0 calc(var(--on)*30px*var(--lv,.4)) rgb(155 112 255/calc(var(--on)*var(--lv,.4)))}
 </style>
 </head>
 <body>

@@ -66,3 +66,20 @@ s.onchange=s.onpointerup=s.ontouchend=()=>drag=false;
 const glow=()=>document.body.classList.toggle('sounding',!a.paused);
 ['play','pause','ended','emptied'].forEach(e=>a.addEventListener(e,glow));glow();
 })();
+(()=>{
+const a=$('audio'),w=document.createElement('div');w.id='miniGlow';
+document.querySelector('.mini-top').before(w);w.append(document.querySelector('.mini-top'),$('miniSeek'));
+const cache=new Map(),Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+// громкость по отрезкам 0,05 с в децибелах; звук идёт мимо Web Audio, поэтому фон не страдает
+async function envelope(t){const au=await new Promise(async(ok,no)=>new Ctx(1,1,22050).decodeAudioData(await t.blob.arrayBuffer(),ok,no));
+ const c=au.getChannelData(0),step=Math.floor(au.sampleRate/20),db=[];
+ for(let i=0;i<c.length;i+=step){let e=0;for(let k=i;k<Math.min(i+step,c.length);k++)e+=c[k]*c[k];db.push(10*Math.log10(e/step+1e-9))}
+ const top=[...db].sort((x,y)=>x-y)[Math.floor(db.length*.97)];return db.map(v=>Math.max(0,Math.min(1,(v-top+20)/20)))}
+let lv=.4,frame=0;
+function tick(){const id=currentId,t=tracks.find(x=>x.id===id);
+ if(t&&!cache.has(id)){cache.clear();cache.set(id,null);envelope(t).then(e=>{if(cache.has(id))cache.set(id,e)}).catch(()=>{})}
+ const env=cache.get(id),goal=env?env[Math.floor(a.currentTime*20)]??0:.4;lv+=(goal-lv)*(goal>lv?.5:.15);
+ document.querySelectorAll('.track.playing,#miniPlayer,#nowPlaying').forEach(el=>el.style.setProperty('--lv',lv.toFixed(3)));
+ frame=a.paused?0:requestAnimationFrame(tick)}
+a.addEventListener('play',()=>{if(!frame)frame=requestAnimationFrame(tick)});
+})();
