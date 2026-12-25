@@ -33,9 +33,17 @@ document.addEventListener('click',e=>{const t=e.target,p=get(openId),rm=t.closes
  else if(id==='plDelete'){if(!confirm('Удалить плейлист? Треки из раздела «Треки» не пропадут.'))return;lists=lists.filter(x=>x!==p);openId=null;save();cleanup(p.ids)}
  else return;
  redraw()},true);
+let bags={},trail=[];try{bags=JSON.parse(localStorage.getItem('bags'))||{}}catch(e){}
+const mine=()=>new Set(bags[queue||'lib']||[]),keep=s=>{bags[queue||'lib']=[...s];try{localStorage.setItem('bags',JSON.stringify(bags))}catch(e){}};
+window.getQueue=()=>queue;window.setQueue=q=>queue=get(q)?q:null;
+window.onPlayed=id=>{if(trail[trail.length-1]!==id)trail=[...trail,id].slice(-100);if(shuffleOn)keep(mine().add(id))};
 function step(d){const p=get(queue),list=p?songs(p):tracks.filter(inLib),n=list.length;if(!n)return -1;let i=list.findIndex(t=>t.id===currentId),next=i+d;
- if(shuffleOn&&n>1){do next=Math.floor(Math.random()*n);while(next===i)}
- else if(next<0||next>=n){if(repeatMode!==1)return -1;next=(next+n)%n}
+ if(shuffleOn){const at=id=>tracks.findIndex(t=>t.id===id);
+  if(d<0){if(trail[trail.length-1]===currentId)trail.pop();const id=trail[trail.length-1];return at(id??currentId)}
+  let played=mine().add(currentId),left=list.filter(t=>!played.has(t.id));
+  if(!left.length){played=new Set([currentId]);left=list.filter(t=>t.id!==currentId);keep(played)}
+  return left.length?tracks.indexOf(left[Math.floor(Math.random()*left.length)]):at(currentId)}
+ if(next<0||next>=n){if(repeatMode!==1)return -1;next=(next+n)%n}
  return tracks.indexOf(list[next])}
 nextIndex=()=>step(1);prevIndex=()=>step(-1);
 draw();

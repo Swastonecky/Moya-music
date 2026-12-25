@@ -62,7 +62,7 @@ function nextTrack(){const n=nextIndex();if(n>=0)play(n);else $('audio').pause()
 function prevTrack(){const a=$('audio');if(a.currentTime>3){a.currentTime=0;return}const n=prevIndex();if(n>=0)play(n)}
 function toggleShuffle(){shuffleOn=!shuffleOn;updateModes()}
 function cycleRepeat(){repeatMode=(repeatMode+1)%3;updateModes()}
-async function play(i){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];currentId=t.id;const a=$('audio');if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(t.blob);$('npTitle').textContent=t.title;$('npArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniTitle').textContent=t.title;$('miniArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniPlayer').classList.add('show');history.push(t.id);history=history.slice(-100);nowCover(t);try{await a.play()}catch(e){setIcon()}}
+async function play(i,auto=true){if(i<0||i>=tracks.length)return;current=i;const t=tracks[i];currentId=t.id;const a=$('audio');if(a.src)URL.revokeObjectURL(a.src);a.src=URL.createObjectURL(t.blob);$('npTitle').textContent=t.title;$('npArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniTitle').textContent=t.title;$('miniArtist').textContent=t.artist||'Неизвестный исполнитель';$('miniPlayer').classList.add('show');nowCover(t);if(!auto){setIcon();return}history=[...history.filter(x=>x!==t.id),t.id].slice(-100);try{localStorage.setItem('history',JSON.stringify(history))}catch(e){}window.onPlayed?.(t.id);try{await a.play()}catch(e){setIcon()}}
 $('addAudioBtn').addEventListener('click',()=>{$('audioFiles').click()});
 $('audioFiles').addEventListener('change',async e=>{
  const selected=Array.from(e.target.files||[]);
