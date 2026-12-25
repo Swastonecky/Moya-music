@@ -56,3 +56,13 @@ async function run(){if(busy)return;busy=true;let n=0;
 $('loudBtn').onclick=()=>{on=!on;write('loud',on);failed.clear();label();run()};
 label();const oldRender=render;render=()=>{oldRender();if(on)run()};
 })();
+(()=>{
+const a=$('audio'),s=document.createElement('input');s.type='range';s.id='miniSeek';s.min=0;s.max=100;s.step=0.1;s.value=0;s.setAttribute('aria-label','Перемотка');
+document.querySelector('.mini-controls').before(s);let drag=false;
+const show=()=>{if(!drag)s.value=a.duration?a.currentTime/a.duration*100:0};
+['timeupdate','loadedmetadata','emptied','seeked'].forEach(e=>a.addEventListener(e,show));
+s.oninput=()=>{drag=true;if(a.duration)a.currentTime=s.value/100*a.duration};
+s.onchange=s.onpointerup=s.ontouchend=()=>drag=false;
+const glow=()=>document.body.classList.toggle('sounding',!a.paused);
+['play','pause','ended','emptied'].forEach(e=>a.addEventListener(e,glow));glow();
+})();

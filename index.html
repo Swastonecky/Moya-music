@@ -39,6 +39,12 @@ body:has(.player.show){padding-bottom:calc(210px + env(safe-area-inset-bottom))}
 nav button{font-family:"Chalkboard SE","Comic Sans MS",cursive;font-weight:700}nav button.active .toon{fill-opacity:.8;transform:rotate(-6deg) scale(1.1)}
 .track.playing{background:linear-gradient(90deg,#8b55ff66,#8b55ff26);border-radius:14px;box-shadow:inset 0 0 0 1px #b794ff,0 0 16px #9b70ff66}.track.playing .play-small{background:var(--purple);color:#fff}.track.playing .cover{background:var(--purple2)}
 .pick{display:block;padding:8px 0}
+#miniSeek{display:block;width:100%;margin:6px 0;accent-color:#9b70ff}
+body:has(.player.show){padding-bottom:calc(240px + env(safe-area-inset-bottom))}
+.track{transition:box-shadow .9s ease,background-color .9s ease}.track .cover,.player .cover,#bigCover{transition:box-shadow .9s ease}
+body.sounding .track.playing{box-shadow:inset 0 0 0 1px #d2bbff,0 0 30px 4px #9b70ffcc}
+body.sounding .track.playing .cover,body.sounding .player .cover,body.sounding #bigCover{box-shadow:0 0 0 2px #c6aaff,0 0 22px 7px #9b70ffcc}
+body.sounding #bigCover{box-shadow:0 0 0 2px #c6aaff,0 0 45px 14px #9b70ff99}
 </style>
 </head>
 <body>
