@@ -83,3 +83,21 @@ function tick(){const id=currentId,t=tracks.find(x=>x.id===id);
  frame=a.paused?0:requestAnimationFrame(tick)}
 a.addEventListener('play',()=>{if(!frame)frame=requestAnimationFrame(tick)});
 })();
+(()=>{
+go('tracks');
+const read=()=>{try{return localStorage.getItem('searchUrl')||''}catch(e){return''}};
+const card=document.createElement('div');card.className='setting-card';
+card.innerHTML='<b>Ссылка для поиска треков</b><p>Откроется по кнопке «Искать треки» на главной.</p><div class="search"><input id="searchUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://…"></div>';
+$('exportBtn').before(card);$('searchUrl').value=read();
+$('searchUrl').oninput=e=>{try{localStorage.setItem('searchUrl',e.target.value.trim())}catch(err){}};
+const box=document.createElement('div');box.className='actions';
+box.innerHTML='<button class="primary" id="findBtn">Искать треки</button><button class="secondary" id="folderBtn">Добавить из patrick music</button><p class="subtle">В окне выбора открой «Загрузки» → patrick music и выбери все файлы. Уже добавленные пропустятся.</p>';
+$('searchInput').closest('.view').querySelector('[data-go="tracks"]').parentElement.before(box);
+$('findBtn').onclick=()=>{let u=read();if(!u){go('settings');$('searchUrl').focus();return}
+ if(!/^https?:\/\//i.test(u))u='https://'+u;window.open(u,'_blank','noopener')};
+let top=null;
+$('folderBtn').onclick=()=>{$('addAudioBtn').click();top=Math.min(Date.now(),...tracks.map(pos))-1e6};
+document.addEventListener('click',e=>{if(e.target.closest('#addAudioBtn,#plFiles'))top=null},true);
+window.topOrder=()=>top===null?null:++top;
+window.isDup=t=>top!==null&&tracks.some(x=>x.title===t.title&&x.blob.size===t.blob.size);
+})();

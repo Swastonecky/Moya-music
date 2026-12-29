@@ -75,8 +75,8 @@ $('audioFiles').addEventListener('change',async e=>{
   if(!(f.type.startsWith('audio/')||allowed.includes(ext))){skipped++;continue}
   if(used()+f.size>LIMIT){alert('Достигнут лимит 8 ГБ. Освободи место перед добавлением новых файлов.');break}
   const name=f.name.replace(/\.[^.]+$/,'');
-  const t={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random()),title:name,artist:'',blob:f,added:Date.now(),lib:!window.isAdding?.(),order:tracks.reduce((m,x)=>Math.max(m,pos(x)),Date.now())+1};
-  try{await saveTrack(t);tracks.push(t);window.onImported?.(t.id);added++;status.textContent='Добавлено: '+added+' из '+selected.length+'…'}
+  const t={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random()),title:name,artist:'',blob:f,added:Date.now(),lib:!window.isAdding?.(),order:window.topOrder?.()??tracks.reduce((m,x)=>Math.max(m,pos(x)),Date.now())+1};
+  if(window.isDup?.(t))continue;try{await saveTrack(t);tracks.push(t);window.onImported?.(t.id);added++;status.textContent='Добавлено: '+added+' из '+selected.length+'…'}
   catch(err){console.error(err);alert('Не удалось сохранить «'+f.name+'». Возможно, недостаточно свободного места в хранилище Safari.');break}
  }
  e.target.value='';
