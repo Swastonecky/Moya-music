@@ -61,8 +61,13 @@ const a=$('audio'),s=document.createElement('input');s.type='range';s.id='miniSe
 document.querySelector('.mini-controls').before(s);let drag=false;
 const show=()=>{if(!drag)s.value=a.duration?a.currentTime/a.duration*100:0};
 ['timeupdate','loadedmetadata','emptied','seeked'].forEach(e=>a.addEventListener(e,show));
-s.oninput=()=>{drag=true;if(a.duration)a.currentTime=s.value/100*a.duration};
-s.onchange=s.onpointerup=s.ontouchend=()=>drag=false;
+// перемотка только горизонтальным движением пальца: обычное касание ничего не меняет
+const hit=document.createElement('div');hit.id='seekHit';s.before(hit);hit.append(s);
+let x0=null,from=0;
+hit.onpointerdown=e=>{x0=e.clientX;from=Number(s.value);hit.setPointerCapture(e.pointerId)};
+hit.onpointermove=e=>{if(x0===null)return;const dx=e.clientX-x0;if(!drag&&Math.abs(dx)<8)return;drag=true;s.value=Math.max(0,Math.min(100,from+dx/hit.clientWidth*100))};
+hit.onpointerup=()=>{if(drag&&a.duration)a.currentTime=s.value/100*a.duration;x0=null;drag=false;show()};
+hit.onpointercancel=()=>{x0=null;drag=false;show()};
 const glow=()=>document.body.classList.toggle('sounding',!a.paused);
 ['play','pause','ended','emptied'].forEach(e=>a.addEventListener(e,glow));glow();
 })();
@@ -100,4 +105,18 @@ $('folderBtn').onclick=()=>{$('addAudioBtn').click();top=Math.min(Date.now(),...
 document.addEventListener('click',e=>{if(e.target.closest('#addAudioBtn,#plFiles'))top=null},true);
 window.topOrder=()=>top===null?null:++top;
 window.isDup=t=>top!==null&&tracks.some(x=>x.title===t.title&&x.blob.size===t.blob.size);
+})();
+(()=>{
+const a=$('audio');let pausedAt=0;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+// после долгой паузы iOS может «потерять» аудио: загружаем тот же трек заново с того же места
+function reload(at){const t=tracks.find(x=>x.id===currentId);if(!t)return;const old=a.src;a.src=URL.createObjectURL(t.blob);URL.revokeObjectURL(old);
+ a.addEventListener('loadedmetadata',()=>{a.currentTime=at},{once:true});a.load()}
+async function resume(){const at=a.currentTime,stale=a.error||(pausedAt&&Date.now()-pausedAt>60000);
+ if(stale)reload(at);
+ try{await a.play()}catch(e){if(!stale){reload(at);try{await a.play()}catch(err){}}}}
+const state=s=>{if('mediaSession'in navigator)navigator.mediaSession.playbackState=s};
+a.addEventListener('pause',()=>{pausedAt=Date.now();state('paused')});
+a.addEventListener('playing',()=>{pausedAt=0;state('playing');try{navigator.mediaSession.setActionHandler('play',resume)}catch(e){}});
+$('playBtn').onclick=$('miniPlay').onclick=()=>{if(!a.src)return;if(a.paused)resume();else a.pause()};
 })();

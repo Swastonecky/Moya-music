@@ -48,6 +48,8 @@ body{transition:--on .9s ease}body.sounding{--on:1}@keyframes wave{to{--ang:360d
 .track.playing{box-shadow:inset 0 0 0 1px #b794ff,0 0 16px #9b70ff66,0 0 calc(var(--on)*(10px + 40px*var(--lv,.4))) calc(var(--on)*8px*var(--lv,.4)) rgb(155 112 255/calc(var(--on)*var(--lv,.4)))}
 .track.playing .cover,.player .cover,#bigCover{box-shadow:0 0 calc(var(--on)*(6px + 30px*var(--lv,.4))) calc(var(--on)*10px*var(--lv,.4)) rgb(170 130 255/calc(var(--on)*(.3 + .7*var(--lv,.4))))}
 #miniGlow{box-shadow:0 0 calc(var(--on)*30px*var(--lv,.4)) rgb(155 112 255/calc(var(--on)*var(--lv,.4)))}
+#seekHit{touch-action:pan-y;padding:2px 0;margin-bottom:8px}#miniSeek{pointer-events:none}
+nav{padding-bottom:max(8px,calc(env(safe-area-inset-bottom) - 10px))}.player{bottom:calc(59px + max(8px,calc(env(safe-area-inset-bottom) - 10px)))}
 </style>
 </head>
 <body>
